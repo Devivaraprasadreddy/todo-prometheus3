@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>To-Do App with Prometheus</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    input { padding: 5px; margin-right: 5px; }
+    button { padding: 5px 10px; margin: 2px; }
+    li { margin: 5px 0; }
+  </style>
+</head>
+<body>
+  <h1>To-Do App ✅</h1>
+  <input id="newTask" placeholder="Enter task" />
+  <button onclick="addTask()">Add</button>
+  <ul id="taskList"></ul>
+
+  <script>
+    async function fetchTasks() {
+      const res = await fetch("/tasks");
+      const tasks = await res.json();
+      const list = document.getElementById("taskList");
+      list.innerHTML = "";
+      tasks.forEach(task => {
+        const li = document.createElement("li");
+        li.innerHTML = `
+          <input value="${task.title}" id="task-${task.id}" />
+          <button onclick="updateTask(${task.id})">Update</button>
+          <button onclick="deleteTask(${task.id})">Delete</button>
+        `;
+        list.appendChild(li);
+      });
+    }
+
+    async function addTask() {
+      const title = document.getElementById("newTask").value;
+      if (!title.trim()) return;
+      await fetch("/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title })
+      });
+      document.getElementById("newTask").value = "";
+      fetchTasks();
+    }
+
+    async function updateTask(id) {
+      const title = document.getElementById(`task-${id}`).value;
+      await fetch(`/tasks/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title })
+      });
+      fetchTasks();
+    }
+
+    async function deleteTask(id) {
+      await fetch(`/tasks/${id}`, { method: "DELETE" });
+      fetchTasks();
+    }
+
+    fetchTasks();
+  </script>
+</body>
+</html>
